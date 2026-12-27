@@ -29,7 +29,7 @@ const password = await hashPassword(oldEnv.BASIC_PASS);
 const settings = {
   'manage@sysConfig@security': {
     auth: { admin: { adminUsername: oldEnv.BASIC_USER, adminPassword: password }, user: { authCode: password } },
-    access: { sessionSecure: true, userSessionMaxAge: 14, adminSessionMaxAge: 14, imageTransformEnabled: false },
+    access: { sessionSecure: true, userSessionMaxAge: 90, adminSessionMaxAge: 90, imageTransformEnabled: false },
     upload: { recordUploadIp: false, moderate: { enabled: false } },
   },
   'manage@sysConfig@others': { telemetry: { enabled: false }, publicBrowse: { enabled: false }, webDAV: { enabled: false } },
