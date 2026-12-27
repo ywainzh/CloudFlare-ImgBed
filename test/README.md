@@ -9,7 +9,7 @@ From the repository root, use Node.js 22 and the locked dependencies (`npm ci`).
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Backend routes and shared rules, database adapters, and Worker deployment configuration |
-| `npm run test:server` | Production module imports, the generated Worker entry, and requests to the Node server over loopback HTTP |
+| `npm run test:server` | Production module imports, the generated Worker entry, and requests to the Node server over loopback HTTP, including dependencies installed inside the server workspace |
 | `npm run test:registry` | Build identity, contents of the frontend npm package, and publication decisions |
 | `npx --no-install wrangler pages functions build functions --outdir data/ci-pages-build` | Whether Pages Functions bundle successfully |
 

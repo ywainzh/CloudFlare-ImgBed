@@ -39,7 +39,7 @@ LABEL org.opencontainers.image.version="${APP_VERSION}" \
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY package.json ./
-COPY deploy/profiles ./deploy/profiles
+COPY --from=dependencies /app/deploy/profiles ./deploy/profiles
 COPY frontend-dist ./frontend-dist
 COPY functions ./functions
 COPY database ./database

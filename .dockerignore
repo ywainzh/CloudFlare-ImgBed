@@ -14,3 +14,7 @@ deploy/worker
 docker-compose.yml
 wrangler.toml
 *.md
+.deploy
+output
+runtime.env
+seed.json

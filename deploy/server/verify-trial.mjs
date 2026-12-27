@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+
+const config = Object.fromEntries((await readFile('.deploy/runtime.env', 'utf8')).trim().split('\n').map(line => { const index = line.indexOf('='); return [line.slice(0, index), line.slice(index + 1)]; }));
+const origin = 'https://imgbed.0222999.xyz';
+const report = {};
+const fetchSite = (path, options = {}) => fetch(origin + path, { signal: AbortSignal.timeout(120000), ...options });
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const initial = await fetchSite('/api/auth/sessionCheck');
+const required = await initial.json();
+assert.equal(required.userRequired, true); assert.equal(required.adminRequired, true); assert.equal(required.valid, false);
+report.authentication_required = true;
+assert.equal((await fetchSite('/api/manage/list')).status, 401);
+assert.equal((await fetchSite('/upload?uploadChannel=telegram', { method: 'POST', body: new FormData() })).status, 401);
+report.anonymous_access_denied = true;
+const login = await fetchSite('/api/auth/adminLogin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: config.BASIC_USER, password: config.BASIC_PASS }) });
+assert.equal(login.status, 200);
+const cookie = login.headers.get('set-cookie').split(';')[0];
+assert.match(login.headers.get('set-cookie'), /HttpOnly/); assert.match(login.headers.get('set-cookie'), /Secure/);
+report.admin_login = true;
+const user = await fetchSite('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ authCode: config.AUTH_CODE }) });
+assert.equal(user.status, 200); report.user_login = true;
+const manage = async (path, options = {}) => {
+  const response = await fetchSite(path, { ...options, headers: { cookie, ...options.headers } });
+  assert.ok(response.ok, `Management request failed: ${response.status}`); return response.json();
+};
+const security = await manage('/api/manage/sysConfig/security');
+assert.equal(security.upload.recordUploadIp, false); assert.equal(security.access.sessionSecure, true);
+const others = await manage('/api/manage/sysConfig/others'); assert.equal(others.telemetry.enabled, false);
+const channels = await manage('/api/manage/sysConfig/upload');
+assert.ok(channels.telegram.channels.some(channel => channel.enabled));
+assert.ok(channels.cfr2.channels.every(channel => !channel.enabled));
+report.privacy_and_telegram_configuration = true;
+const token = await manage('/api/manage/apiTokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'trial-verification', owner: 'admin', permissions: ['upload', 'list', 'delete'] }) });
+let imageId;
+try {
+  const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1kAAAAASUVORK5CYII=', 'base64');
+  const form = new FormData(); form.set('file', new File([bytes], 'trial-verification.png', { type: 'image/png' }));
+  const uploaded = await fetchSite('/upload?uploadChannel=telegram&serverCompress=false&returnFormat=full', { method: 'POST', headers: { Authorization: 'Bearer ' + token.token }, body: form });
+  assert.equal(uploaded.status, 200, `Upload failed: ${uploaded.status}`);
+  const result = await uploaded.json();
+  assert.ok(Array.isArray(result) && result[0].src);
+  const imageUrl = new URL(result[0].src, origin);
+  assert.equal(imageUrl.protocol, 'https:'); assert.equal(imageUrl.host, new URL(origin).host);
+  imageId = imageUrl.pathname.slice('/file/'.length);
+  assert.ok(!JSON.stringify(result).includes(config.TG_BOT_TOKEN));
+  report.telegram_upload = true;
+  const download = await fetch(imageUrl, { signal: AbortSignal.timeout(120000) }); assert.equal(download.status, 200);
+  assert.equal(digest(Buffer.from(await download.arrayBuffer())), digest(bytes)); report.byte_integrity = true;
+  const head = await fetch(imageUrl, { method: 'HEAD' }); assert.equal(head.status, 200); report.head = true;
+  const listed = await fetchSite('/api/manage/list', { headers: { Authorization: 'Bearer ' + token.token } }); assert.equal(listed.status, 200);
+  const files = await listed.json(); assert.ok(files.files.some(file => file.name === imageId)); report.api_token_and_list = true;
+  const deleted = await fetchSite('/api/manage/delete/' + imageId, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token.token } }); assert.equal(deleted.status, 200);
+  assert.equal((await fetch(imageUrl, { cache: 'no-store' })).status, 404); report.delete = true; imageId = null;
+} finally {
+  if (imageId) await manage('/api/manage/delete/' + imageId, { method: 'DELETE' }).catch(() => {});
+  await manage('/api/manage/apiTokens?id=' + token.id, { method: 'DELETE' });
+}
+await mkdir('output', { recursive: true }); await writeFile('output/trial-verification.json', JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

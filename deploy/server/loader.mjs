@@ -49,7 +49,19 @@ export async function resolve(specifier, context, nextResolve) {
         }
     }
 
-    return nextResolve(specifier, context);
+    try {
+        return await nextResolve(specifier, context);
+    } catch (error) {
+        // npm can keep server-only dependencies inside their workspace instead
+        // of hoisting them to the repository root. Resolve from that package.
+        const serverPackage = ['hono', '@hono/node-server', 'sharp']
+            .some(name => specifier === name || specifier.startsWith(name + '/'));
+        if (error.code !== 'ERR_MODULE_NOT_FOUND' || !serverPackage) throw error;
+        return nextResolve(specifier, {
+            ...context,
+            parentURL: pathToFileURL(pathResolve(__dirname, '../profiles/server/package.json')).href,
+        });
+    }
 }
 
 function hasExtension(specifier) {

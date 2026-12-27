@@ -1,0 +1,30 @@
+services:
+  imgbed:
+    image: cloudflare-imgbed:trial-20261227
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloudflare-imgbed-trial
+    user: "1001:1001"
+    env_file:
+      - runtime.env
+    ports:
+      - "127.0.0.1:18089:8080"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

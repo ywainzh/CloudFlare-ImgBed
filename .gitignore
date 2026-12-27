@@ -14,3 +14,7 @@ node_modules
 .vscode/
 .claude/
 .agents/
+
+# Private deployment configuration and generated reports
+.deploy/
+output/

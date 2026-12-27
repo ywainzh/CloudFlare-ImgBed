@@ -17,7 +17,7 @@ let server;
 let closed;
 let output = '';
 try {
-    for (const directory of ['deploy/server', 'functions', 'database']) {
+    for (const directory of ['deploy/server', 'deploy/profiles', 'functions', 'database']) {
         await cp(join(root, directory), join(fixture, directory), { recursive: true });
     }
     await writeFile(join(fixture, 'package.json'), '{"type":"module"}');
