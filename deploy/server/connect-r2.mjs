@@ -26,19 +26,19 @@ const channel = { ...existing, name: channelName, type: 's3', savePath: 'databas
 settings.s3.channels = settings.s3.channels.filter(item => item.name !== channelName).concat(channel);
 await manage('/api/manage/sysConfig/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
 const page = await manage('/api/manage/sysConfig/page');
-for (const [id, value] of [['defaultUploadChannel', 's3'], ['defaultChannelName', channelName]]) {
+for (const [id, value] of [['defaultUploadChannel', 'telegram'], ['defaultChannelName', 'Telegram_env']]) {
   const item = page.config.find(item => item.id === id);
   assert.ok(item, 'Page setting unavailable.'); item.value = value;
 }
 await manage('/api/manage/sysConfig/page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(page) });
 const publicConfig = await (await request('/api/userConfig')).json();
-assert.equal(publicConfig.defaultUploadChannel, 's3');
-assert.equal(publicConfig.defaultChannelName, channelName);
+assert.equal(publicConfig.defaultUploadChannel, 'telegram');
+assert.equal(publicConfig.defaultChannelName, 'Telegram_env');
 const before = await manage('/api/manage/list?recursive=true');
 const client = new S3Client({ region: 'auto', endpoint, credentials: { accessKeyId, secretAccessKey }, maxAttempts: 2 });
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 let fileId;
-const report = { channel: channelName, bucket: 'image-drop', default_channel: 's3', telegram_preserved: settings.telegram.channels.some(item => item.enabled), public_bucket_required: false };
+const report = { channel: channelName, bucket: 'image-drop', default_channel: 'telegram', telegram_preserved: settings.telegram.channels.some(item => item.enabled), public_bucket_required: false };
 try {
   // An existing generated fixture contains a valid approximately 10 MB PNG.
   let bytes;

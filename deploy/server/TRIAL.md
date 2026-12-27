@@ -28,7 +28,7 @@ sudo docker stats --no-stream cloudflare-imgbed-trial
 
 ## Cloudflare R2 接入
 
-已在 `ywainzh@gmail.com` 的 Cloudflare 账号接入真实 R2 `image-drop` 桶，S3 渠道名称为 `Cloudflare-R2`。网页默认上传类型为 `s3`，默认渠道名为 `Cloudflare-R2`；Telegram 保持启用，已有文件未迁移。专用 S3 凭据只保存在私密笔记与服务器的渠道配置中，不提交仓库。
+已在 `ywainzh@gmail.com` 的 Cloudflare 账号接入真实 R2 `image-drop` 桶，S3 渠道名称为 `Cloudflare-R2`。网页默认仍为 `telegram` / `Telegram_env`；R2 是已启用的可选渠道，已有文件未迁移。专用 S3 凭据只保存在私密笔记与服务器的渠道配置中，不提交仓库。
 
 API 上传使用 `/upload?uploadChannel=s3&channelName=Cloudflare-R2&returnFormat=full&responseFormat=object`，认证继续使用原 API Token。浏览器保存的旧上传偏好优先于网页默认值，需要在上传设置中切换一次。
 
