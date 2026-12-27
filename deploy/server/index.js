@@ -13,8 +13,10 @@ import { existsSync, readFileSync, readdirSync, statSync, mkdirSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { lookup as dnsLookup } from 'dns/promises';
+import { createHash } from 'crypto';
 import { SqliteD1 } from './sqliteD1.js';
 import { LocalR2Storage } from './r2Storage.js';
+import { CloudflareR2Storage } from './cloudflareR2Storage.js';
 import { dockerImageProcessor } from './imageProcessor.js';
 import { startMaintenanceTimer } from './maintenance.js';
 import { injectAssetCdnHtml } from '../../functions/utils/assetCdn.js';
@@ -120,13 +122,41 @@ if (existsSync(migrationsDir)) {
 
 const r2Storage = new LocalR2Storage(join(DATA_DIR, 'r2'));
 
+// 内置 R2 渠道（R2_env）按后台配置切换后端：mode=cloudflare 走真正的 Cloudflare R2（S3 兼容协议），
+// local/缺省走服务器本地目录。配置存放在 settings 表，按内容指纹缓存，避免每个请求都新建 S3 客户端。
+let cloudflareR2Backend = null;
+let cloudflareR2Fingerprint = '';
+function resolveR2Backend() {
+    try {
+        const row = sqliteD1.db.prepare("SELECT value FROM settings WHERE key = 'manage@sysConfig@upload'").get();
+        const stored = row ? JSON.parse(row.value) : {};
+        const channel = (stored.cfr2?.channels || []).find(item => item.name === 'R2_env');
+        if (channel?.mode !== 'cloudflare' || !channel.bucketName || !channel.endpoint || !channel.accessKeyId || !channel.secretAccessKey) {
+            cloudflareR2Backend = null;
+            return r2Storage;
+        }
+        const fingerprint = createHash('sha256').update(JSON.stringify([
+            channel.bucketName, channel.endpoint, channel.region, channel.accessKeyId, channel.secretAccessKey,
+        ])).digest('hex');
+        if (fingerprint !== cloudflareR2Fingerprint) {
+            cloudflareR2Backend?.client?.destroy?.();
+            cloudflareR2Backend = new CloudflareR2Storage(channel);
+            cloudflareR2Fingerprint = fingerprint;
+        }
+        return cloudflareR2Backend;
+    } catch (error) {
+        console.error('Failed to configure Cloudflare R2 backend, falling back to local:', error.message);
+        return r2Storage;
+    }
+}
+
 // ==================== 创建环境对象 ====================
 
 function createEnv() {
     return {
         ...process.env,
         img_d1: sqliteD1,
-        img_r2: r2Storage,
+        img_r2: resolveR2Backend(),
         IMAGE_PROCESSOR: dockerImageProcessor,
         // Lets /api/fetchRes check the addresses a target hostname resolves
         // to, so a wildcard DNS name cannot reach the LAN (#746).

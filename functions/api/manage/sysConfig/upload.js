@@ -186,20 +186,22 @@ export async function getUploadConfig(db, env) {
             type: 'cfr2',
             savePath: 'environment variable',
             publicUrl: env.R2PublicUrl,
+            mode: 'local',
+            bucketName: '',
+            endpoint: '',
+            region: 'auto',
+            accessKeyId: '',
+            secretAccessKey: '',
             enabled: true,
-            fixed: true,
+            fixed: false,
         })
     }
     for (const r2 of settingsKV.cfr2?.channels || []) {
-        // 如果savePath是environment variable，修改可变参数
+        // 内置渠道只覆盖可编辑字段，保留 savePath 标识以便下次继续合并
         if (r2.savePath === 'environment variable') {
-            // 如果环境变量未删除，进行覆盖操作
             if (cfr2Channels[0]) {
-                cfr2Channels[0].publicUrl = r2.publicUrl
-                cfr2Channels[0].enabled = r2.enabled
-                cfr2Channels[0].quota = r2.quota  // 保留容量限制配置
+                Object.assign(cfr2Channels[0], r2, { id: 1, name: 'R2_env', type: 'cfr2', savePath: 'environment variable' })
             }
-
             continue
         }
         // id自增

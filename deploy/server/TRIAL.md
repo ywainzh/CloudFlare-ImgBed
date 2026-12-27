@@ -28,8 +28,8 @@ sudo docker stats --no-stream cloudflare-imgbed-trial
 
 ## Cloudflare R2 接入
 
-已在 `ywainzh@gmail.com` 的 Cloudflare 账号接入真实 R2 `image-drop` 桶，S3 渠道名称为 `Cloudflare-R2`。网页默认仍为 `telegram` / `Telegram_env`；R2 是已启用的可选渠道，已有文件未迁移。专用 S3 凭据只保存在私密笔记与服务器的渠道配置中，不提交仓库。
+已在 Cloudflare 账号接入真实 R2 `image-drop` 桶。内置 `R2_env` 渠道支持选择服务器本地目录或 Cloudflare R2。R2 云端已启用为可选渠道，网页默认仍为 `telegram` / `Telegram_env`，已有文件未迁移。专用凭据只保存在私密笔记与服务器的渠道配置中，不提交仓库。
 
-API 上传使用 `/upload?uploadChannel=s3&channelName=Cloudflare-R2&returnFormat=full&responseFormat=object`，认证继续使用原 API Token。浏览器保存的旧上传偏好优先于网页默认值，需要在上传设置中切换一次。
+API 上传使用 `/upload?uploadChannel=cfr2&channelName=R2_env&returnFormat=full&responseFormat=object`，认证继续使用原 API Token。浏览器保存的旧上传偏好优先于网页默认值，需要在上传设置中切换一次。
 
 已使用约 10 MB 图片验证图床上传、R2 对象字节一致、公开读取、HEAD、Range 和删除。测试对象已清理，原有 9 个文件记录保留。Docker 的 `R2_env` 是本地存储，仍保持关闭。

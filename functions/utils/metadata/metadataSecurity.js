@@ -5,6 +5,8 @@
 const SENSITIVE_METADATA_KEYS = [
   'S3AccessKeyId',
   'S3SecretAccessKey',
+  'R2AccessKeyId',
+  'R2SecretAccessKey',
   'TgBotToken',
   'DiscordBotToken',
   'HfToken',
