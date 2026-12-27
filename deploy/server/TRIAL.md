@@ -25,3 +25,11 @@ sudo docker stats --no-stream cloudflare-imgbed-trial
 这是试用站，未接入 Worker 图片缓存，也没有自动同步旧站图片。项目的 Telegram 删除只删除图床记录，不删除频道中的远端文件。
 
 上传端和管理端的登录有效期均为 90 天。修改有效期后，新登录会话使用新期限；已有浏览器 Cookie 仍遵循原到期时间，重新登录一次即可获得 90 天有效期。
+
+## Cloudflare R2 接入
+
+已在 `ywainzh@gmail.com` 的 Cloudflare 账号接入真实 R2 `image-drop` 桶，S3 渠道名称为 `Cloudflare-R2`。网页默认上传类型为 `s3`，默认渠道名为 `Cloudflare-R2`；Telegram 保持启用，已有文件未迁移。专用 S3 凭据只保存在私密笔记与服务器的渠道配置中，不提交仓库。
+
+API 上传使用 `/upload?uploadChannel=s3&channelName=Cloudflare-R2&returnFormat=full&responseFormat=object`，认证继续使用原 API Token。浏览器保存的旧上传偏好优先于网页默认值，需要在上传设置中切换一次。
+
+已使用约 10 MB 图片验证图床上传、R2 对象字节一致、公开读取、HEAD、Range 和删除。测试对象已清理，原有 9 个文件记录保留。Docker 的 `R2_env` 是本地存储，仍保持关闭。
